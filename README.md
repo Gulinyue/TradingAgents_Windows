@@ -25,6 +25,34 @@
 
 ---
 
+# Repository Role
+
+This repository is `Gulinyue/TradingAgents_Windows`.
+
+It is the Windows-side full working copy for `V3/V4` development, host-side training, inference, prediction writeback, and experimental validation.
+
+It is not the VM online main repository.
+
+The VM online main repository is `Gulinyue/TradingAgents`, which remains the stable runtime baseline for:
+
+- online analysis
+- scheduling
+- PostgreSQL-backed main pipeline
+- conservative, production-oriented changes
+
+Current frozen versions:
+
+- `Gulinyue/TradingAgents`: `v2.1.0`
+- `Gulinyue/TradingAgents_Windows`: `v3.1.0-host-alpha`
+
+Dual-repo sync rules:
+
+- Stable and generic changes should flow back to `Gulinyue/TradingAgents`
+- Host-only tooling stays in `Gulinyue/TradingAgents_Windows`
+- Experimental notebooks, CSVs, caches, and temporary artifacts must not be pushed back into the VM main repo
+
+See [docs/REPO-ROLE.md](docs/REPO-ROLE.md) and [AGENTS.md](AGENTS.md) before making changes.
+
 # TradingAgents: Multi-Agents LLM Financial Trading Framework
 
 ## News

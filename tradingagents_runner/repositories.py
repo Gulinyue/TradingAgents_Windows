@@ -713,24 +713,31 @@ class ResearchV2Repository(BaseRepository):
         self,
         symbol: str,
         account_id: Optional[int] = None,
+        prediction_date: Optional[str] = None,
+        horizon: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
-        """取最新 ML 模型预测。"""
+        """取最新 ML 模型预测，默认优先拿不晚于分析日的最近一条。"""
         symbol = normalize_db_symbol(symbol)
-        if account_id:
-            sql = """
-            SELECT *
-            FROM research.model_predictions
-            WHERE symbol = %s AND account_id = %s
-            ORDER BY prediction_date DESC, created_at DESC
-            LIMIT 1;
-            """
-            return self._fetch_one(sql, (symbol, account_id))
-        else:
-            sql = """
-            SELECT *
-            FROM research.model_predictions
-            WHERE symbol = %s
-            ORDER BY prediction_date DESC, created_at DESC
-            LIMIT 1;
-            """
-            return self._fetch_one(sql, (symbol,))
+        clauses = ["symbol = %s"]
+        params: List[Any] = [symbol]
+
+        if account_id is not None:
+            clauses.append("account_id = %s")
+            params.append(account_id)
+
+        if prediction_date is not None:
+            clauses.append("prediction_date <= %s")
+            params.append(prediction_date)
+
+        if horizon is not None:
+            clauses.append("horizon = %s")
+            params.append(horizon)
+
+        sql = f"""
+        SELECT *
+        FROM research.model_predictions
+        WHERE {' AND '.join(clauses)}
+        ORDER BY prediction_date DESC, created_at DESC
+        LIMIT 1;
+        """
+        return self._fetch_one(sql, tuple(params))

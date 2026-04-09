@@ -103,6 +103,38 @@ Recommended VM-side spot checks after writeback:
    - unchanged `decision`
 4. Run `rank_results()` on a mixed batch and confirm order changes only through `final_rank_score`.
 
+## Real Integration Finding
+
+First real DB integration exposed a prediction-scope contract issue.
+
+Problem:
+
+- global predictions could not be consumed by account-context reads
+
+Root cause:
+
+- the original account-context read path only effectively consumed `account_id = current_account`
+
+Fix:
+
+- prediction lookup now follows `account-level first, global fallback`
+- account-level means `account_id IS NOT NULL`
+- global-level means `account_id IS NULL`
+
+Conclusion:
+
+- `research.model_predictions` now supports two scopes:
+  - account-scoped prediction
+  - global prediction
+- read contract is now fixed as:
+  - prefer account-scoped prediction
+  - fallback to global prediction when account-scoped prediction is missing
+
+Regression coverage:
+
+- `tests/test_prediction_scope.py::test_account_prediction_is_preferred_over_global_prediction`
+- `tests/test_prediction_scope.py::test_global_prediction_is_used_as_fallback_when_account_prediction_missing`
+
 ## Rollback
 
 Rollback is file-local and low-risk:

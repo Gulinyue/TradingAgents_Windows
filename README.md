@@ -51,6 +51,11 @@ Dual-repo sync rules:
 - Host-only tooling stays in `Gulinyue/TradingAgents_Windows`
 - Experimental notebooks, CSVs, caches, and temporary artifacts must not be pushed back into the VM main repo
 
+Prediction scope rule:
+
+- `research.model_predictions` supports both account-scoped records (`account_id` not null) and global records (`account_id` null)
+- reads must prefer account-scoped predictions and fall back to global predictions when account-scoped rows are missing
+
 See [docs/REPO-ROLE.md](docs/REPO-ROLE.md) and [AGENTS.md](AGENTS.md) before making changes.
 
 # TradingAgents: Multi-Agents LLM Financial Trading Framework

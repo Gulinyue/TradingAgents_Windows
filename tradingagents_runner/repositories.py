@@ -709,19 +709,20 @@ class AccountSnapshotRepository(BaseRepository):
 class ResearchV2Repository(BaseRepository):
     """V2 扩展：研究层新增读取方法。"""
 
-    def get_latest_model_prediction(
+    def _get_latest_model_prediction_for_account_scope(
         self,
         symbol: str,
-        account_id: Optional[int] = None,
-        prediction_date: Optional[str] = None,
-        horizon: Optional[str] = None,
+        *,
+        account_id: Optional[int],
+        prediction_date: Optional[str],
+        horizon: Optional[str],
     ) -> Optional[Dict[str, Any]]:
-        """取最新 ML 模型预测，默认优先拿不晚于分析日的最近一条。"""
-        symbol = normalize_db_symbol(symbol)
         clauses = ["symbol = %s"]
         params: List[Any] = [symbol]
 
-        if account_id is not None:
+        if account_id is None:
+            clauses.append("account_id IS NULL")
+        else:
             clauses.append("account_id = %s")
             params.append(account_id)
 
@@ -741,3 +742,29 @@ class ResearchV2Repository(BaseRepository):
         LIMIT 1;
         """
         return self._fetch_one(sql, tuple(params))
+
+    def get_latest_model_prediction(
+        self,
+        symbol: str,
+        account_id: Optional[int] = None,
+        prediction_date: Optional[str] = None,
+        horizon: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """取最新 ML 模型预测，优先账户级，缺失时回退到全局(account_id IS NULL)。"""
+        symbol = normalize_db_symbol(symbol)
+        if account_id is not None:
+            scoped = self._get_latest_model_prediction_for_account_scope(
+                symbol,
+                account_id=account_id,
+                prediction_date=prediction_date,
+                horizon=horizon,
+            )
+            if scoped is not None:
+                return scoped
+
+        return self._get_latest_model_prediction_for_account_scope(
+            symbol,
+            account_id=None,
+            prediction_date=prediction_date,
+            horizon=horizon,
+        )

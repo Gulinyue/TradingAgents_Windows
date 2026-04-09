@@ -13,6 +13,7 @@ Optional fields:
 - prediction_date (defaults to --prediction-date or today)
 - model_name (defaults to --model-name)
 - model_version (defaults to --model-version)
+- scope (`global` or `account`)
 - horizon (defaults to D1)
 - score
 - rank_value
@@ -100,13 +101,23 @@ def normalize_record(
     default_model_version: str,
     default_prediction_date: str,
     default_horizon: str,
+    default_scope: str,
+    default_account_code: Optional[str],
     resolve_accounts: bool,
 ) -> Dict[str, Any]:
     symbol = raw.get("symbol")
     if not symbol:
         raise ValueError("Missing required field: symbol")
 
-    account_code = raw.get("account_code")
+    scope = str(raw.get("scope") or default_scope).strip().lower()
+    if scope not in {"global", "account"}:
+        raise ValueError(f"Unsupported scope: {scope}")
+
+    account_code = raw.get("account_code") or default_account_code
+    if scope == "global":
+        account_code = None
+    elif not account_code:
+        raise ValueError("scope=account requires account_code")
     score = raw.get("score")
     rank_value = raw.get("rank_value")
 
@@ -115,6 +126,7 @@ def normalize_record(
         "model_version": raw.get("model_version") or default_model_version,
         "prediction_date": raw.get("prediction_date") or default_prediction_date,
         "symbol": normalize_db_symbol(str(symbol)),
+        "scope": scope,
         "account_code": account_code,
         "account_id": resolve_account_id(account_code, strict=resolve_accounts),
         "horizon": raw.get("horizon") or default_horizon,
@@ -190,6 +202,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--model-name", default="host_ml", help="Default model_name when a row omits it")
     parser.add_argument("--model-version", default="v3_1", help="Default model_version when a row omits it")
     parser.add_argument("--prediction-date", default=date.today().isoformat(), help="Default prediction_date (YYYY-MM-DD)")
+    parser.add_argument("--scope", choices=["global", "account"], default="global", help="Default prediction scope")
+    parser.add_argument("--account-code", help="Default account_code when --scope account or a row omits it")
     parser.add_argument("--horizon", default="D1", help="Default horizon")
     parser.add_argument("--dry-run", action="store_true", help="Print normalized rows without writing to DB")
     return parser
@@ -206,6 +220,8 @@ def main() -> int:
             default_model_version=args.model_version,
             default_prediction_date=args.prediction_date,
             default_horizon=args.horizon,
+            default_scope=args.scope,
+            default_account_code=args.account_code,
             resolve_accounts=not args.dry_run,
         )
         for row in rows
